@@ -11,7 +11,10 @@ Datos: los agregados que publica el observatorio de contratación pública
   2. Se prioriza por contratos directos por encima de lo típico: contratos × (porcentaje
      encogido − mediana). Eso combina qué tan atípico es con cuánto está en juego.
 - Validación: ¿cuál de las dos listas se sostiene al año siguiente? Una lista que cambia por
-  completo cada año no sirve para planear revisiones.
+  completo cada año no sirve para planear revisiones. Se mide para cada par de años con datos
+  suficientes y para listas de 10, 20 y 50 alcaldías.
+- Embudo: el porcentaje de cada alcaldía contra su número de contratos, con la banda que produciría
+  el puro azar alrededor de la mediana. Los puntos no llevan nombre.
 
 Son señales estadísticas para orientar una revisión, no acusaciones. El ensayo no nombra
 municipios.
@@ -24,7 +27,7 @@ import urllib.request
 
 import numpy as np
 import pandas as pd
-from scipy import optimize, special
+from scipy import optimize, special, stats
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 CACHE = RAIZ / "data" / "observatorio"
@@ -125,9 +128,50 @@ def main() -> None:
             "alcaldias_en_ambos_anios": int(len(ambos)),
         },
     }
+    # Persistencia en todos los pares de años con al menos 100 alcaldías en ambos.
+    historica = []
+    for y in sorted(g["anio"].unique()):
+        if y > anio or y - 1 not in set(g["anio"]):
+            continue
+        a_, p_ = g[g["anio"] == y], g[g["anio"] == y - 1]
+        if len(a_) < 100 or len(p_) < 100:
+            continue
+        ta, tp = priorizar(a_), priorizar(p_)
+        fila = {"anio": int(y)}
+        for col, k in (("rank_tablero", "tablero"), ("rank_decision", "decision")):
+            fila[k] = len(set(tp.nsmallest(REVISIONES, col)["id_territorio"]) & set(ta.nsmallest(REVISIONES, col)["id_territorio"]))
+        historica.append(fila)
+
+    # Sensibilidad al tamaño de la lista.
+    sensibilidad = []
+    for n in (10, 20, 50):
+        f = {"revisiones": n}
+        for col, k in (("rank_tablero", "tablero"), ("rank_decision", "decision")):
+            top = t.nsmallest(n, col)
+            f[k] = {"exceso_cubierto": round(float(top["exceso"].clip(lower=0).sum() / total_exceso), 4),
+                    "persisten": len(set(prev.nsmallest(n, col)["id_territorio"]) & set(top["id_territorio"]))}
+        sensibilidad.append(f)
+
+    # Embudo: puntos anónimos y la banda del 90 % del puro azar (binomial con la mediana) según el tamaño.
+    en_tab, en_dec = set(tab["id_territorio"]), set(dec["id_territorio"])
+    puntos = [{"contratos": int(r.contratos), "pct": round(float(r.pct), 4),
+               "lista": "ambas" if r.id_territorio in en_tab and r.id_territorio in en_dec else "tablero" if r.id_territorio in en_tab else "decision" if r.id_territorio in en_dec else ""}
+              for r in t.itertuples()]
+    med = t.attrs["mediana"]
+    banda = [{"contratos": int(n), "bajo": round(float(stats.binom.ppf(0.05, n, med) / n), 4), "alto": round(float(stats.binom.ppf(0.95, n, med) / n), 4)}
+             for n in np.unique(np.round(np.logspace(0, np.log10(t["contratos"].max()), 40)).astype(int))]
+    fuera_banda = float(np.mean([(p["pct"] < stats.binom.ppf(0.05, p["contratos"], med) / p["contratos"]) or (p["pct"] > stats.binom.ppf(0.95, p["contratos"], med) / p["contratos"]) for p in puntos]))
+
+    # Ejemplo de encogimiento con dos alcaldías hipotéticas.
+    a, b = t.attrs["a"], t.attrs["b"]
+    ejemplo = [{"directos": d_, "contratos": n_, "pct": round(d_ / n_, 4), "pct_encogido": round((d_ + a) / (n_ + a + b), 4)} for d_, n_ in ((3, 3), (1900, 2000))]
+
+    resumen.update({"persistencia_historica": historica, "sensibilidad_tamano": sensibilidad,
+                    "embudo": {"puntos": puntos, "banda90_azar": banda, "parte_fuera_de_la_banda": round(fuera_banda, 4)},
+                    "ejemplo_encogimiento": ejemplo})
     SALIDA.mkdir(exist_ok=True)
     (SALIDA / "tablero_decision.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps(resumen, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in resumen.items() if k != 'embudo'}, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ Código y resultados de dos ensayos del portafolio de José Nicolás Forero Urre
 - Referencias: el orden de llegada y una regla de vendedor (primero quien ya compró en una campaña anterior).
 - Métrica principal: qué parte de las ventas del mes se captura llamando solo al 20 % de la lista, con intervalo del 95 % por remuestreo.
 
+Además: la curva de captura cada 5 % de capacidad para todas las estrategias y una estrategia híbrida (la regla del vendedor decide primero y el modelo ordena dentro de cada escalón).
+
 ## 2. Un dashboard no es una decisión
 
 `src/tablero_decision.py` · resultados en `publicado/tablero_decision.json`
@@ -28,6 +30,8 @@ Código y resultados de dos ensayos del portafolio de José Nicolás Forero Urre
 **Método.** El tablero ordena por porcentaje. La decisión encoge cada porcentaje hacia el de sus pares según cuántos contratos tiene (Bayes empírico, beta-binomial) y prioriza por contratos directos por encima de la mediana. Se compara qué tanto se sostiene cada lista de un año al siguiente.
 
 Son señales estadísticas para orientar una revisión, no acusaciones; el análisis no nombra municipios.
+
+Además: la persistencia de las dos listas en cada par de años, la sensibilidad a listas de 10, 20 y 50 alcaldías, un embudo (porcentaje contra número de contratos, con la banda del 90 % que produciría el azar alrededor de la mediana; puntos anónimos) y un ejemplo de encogimiento con dos alcaldías hipotéticas.
 
 ## Correrlo
 

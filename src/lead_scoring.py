@@ -164,8 +164,12 @@ def main() -> None:
         "logistica": log.predict_proba(te[X])[:, 1],
         "boosting": gbm.predict_proba(te[X])[:, 1],
     }
+    # Híbrido: la regla del vendedor decide primero y el modelo ordena dentro de cada escalón de la regla.
+    regla_escalon = (te["poutcome"] == "success").to_numpy() * 2.0 + te["contactado_antes"].to_numpy()
+    puntajes["hibrido"] = regla_escalon * 10 + puntajes["logistica"]
     nombres = {"orden_de_llegada": "Orden de llegada", "regla_de_vendedor": "Regla: primero quien ya compró",
-               "logistica": "Regresión logística", "boosting": "Gradient boosting"}
+               "logistica": "Regresión logística", "boosting": "Gradient boosting",
+               "hibrido": "Regla y, dentro de cada escalón, el modelo"}
 
     modelos = {}
     for k, p in puntajes.items():
@@ -175,7 +179,8 @@ def main() -> None:
             if c == 0.2:
                 r["ic95"] = [round(v, 4) for v in ic_captura(yte, p, gte, c)]
             capt.append(r)
-        modelos[k] = {"nombre": nombres[k], "auc_por_mes": round(auc_por_mes(yte, p, gte), 4), "captura": capt}
+        curva = [0.0] + [round(captura(yte, p, gte, c / 20)["parte_de_las_ventas"], 4) for c in range(1, 21)]  # sin llamadas, sin ventas
+        modelos[k] = {"nombre": nombres[k], "auc_por_mes": round(auc_por_mes(yte, p, gte), 4), "captura": capt, "curva_cada_5pct": curva}
 
     # La evaluación al azar promete más: con las variables macro y una división aleatoria, el mismo
     # tipo de modelo parece excelente porque «aprende» en qué meses se vendió más.

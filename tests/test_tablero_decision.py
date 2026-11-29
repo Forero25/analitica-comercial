@@ -23,3 +23,10 @@ def test_un_municipio_pequeno_se_encoge_y_no_encabeza_la_decision():
     assert r.loc[100, "rank_tablero"] == 1                      # el tablero lo pone primero
     assert r.loc[100, "pct_encogido"] < 0.95                    # pero con 3 contratos se encoge
     assert r.loc[101, "rank_decision"] == 1                     # la decisión prioriza lo que está en juego
+
+
+def test_el_encogimiento_mueve_mas_a_las_alcaldias_pequenas():
+    a, b = 5.0, 1.5
+    peq = (3 + a) / (3 + a + b)
+    grande = (1900 + a) / (2000 + a + b)
+    assert abs(peq - 1.0) > abs(grande - 0.95)
