@@ -30,3 +30,34 @@ def test_el_encogimiento_mueve_mas_a_las_alcaldias_pequenas():
     peq = (3 + a) / (3 + a + b)
     grande = (1900 + a) / (2000 + a + b)
     assert abs(peq - 1.0) > abs(grande - 0.95)
+
+
+def test_alcaldias_por_anio_une_el_esquema_estrella_y_filtra_alcaldias(tmp_path, monkeypatch):
+    # Copia sintética del esquema estrella del observatorio (solo conteos, sin contratistas).
+    monkeypatch.setattr(td, "CACHE", tmp_path)
+    pd.DataFrame({"id_entidad": [1, 2, 3], "clase_entidad": ["Alcaldía", "Alcaldía", "Gobernación"]}).to_csv(tmp_path / "entidad.csv", index=False)
+    pd.DataFrame({"id_modalidad": [10, 11], "seleccion": ["Contratación directa", "Licitación pública"]}).to_csv(tmp_path / "modalidad.csv", index=False)
+    pd.DataFrame({"fecha": ["2024-01-31", "2024-06-30", "2024-06-30", "2025-02-28", "2024-03-31"],
+                  "id_entidad": [1, 1, 2, 1, 3], "id_modalidad": [10, 11, 10, 10, 10], "id_territorio": [5, 5, 7, 5, 5],
+                  "contratos": [30, 10, 4, 8, 99]}).to_csv(tmp_path / "hechos_contratos.csv", index=False)
+    g = td.alcaldias_por_anio().set_index(["anio", "id_territorio"])
+    assert g.loc[(2024, 5)].tolist() == [40, 30, 0.75]   # la gobernación del mismo territorio no entra
+    assert g.loc[(2024, 7)].tolist() == [4, 4, 1.0]
+    assert g.loc[(2025, 5), "contratos"] == 8
+    assert len(g) == 3
+
+
+def test_priorizar_ajusta_con_las_alcaldias_grandes_y_el_exceso_tiene_signo():
+    rng = np.random.default_rng(2)
+    n = rng.integers(40, 400, 60)
+    t = pd.DataFrame({"id_territorio": range(60), "contratos": n, "directos": rng.binomial(n, 0.7)})
+    # Diez alcaldías con menos de 30 contratos, todas al 0 %: no deben mover la beta ni la mediana.
+    t = pd.concat([t, pd.DataFrame({"id_territorio": range(100, 110), "contratos": 5, "directos": 0})], ignore_index=True)
+    t["pct"] = t["directos"] / t["contratos"]
+    r = td.priorizar(t)
+    grandes = t[t.contratos >= td.MIN_CONTRATOS_AJUSTE]
+    assert r.attrs["mediana"] == grandes["pct"].median()
+    assert abs(r.attrs["a"] / (r.attrs["a"] + r.attrs["b"]) - 0.7) < 0.03
+    # Exceso positivo arriba de la mediana (tras encoger), negativo abajo; los rankings son permutaciones.
+    assert ((r.exceso > 0) == (r.pct_encogido > r.attrs["mediana"])).all()
+    assert sorted(r.rank_tablero) == sorted(r.rank_decision) == list(range(1, 71))
