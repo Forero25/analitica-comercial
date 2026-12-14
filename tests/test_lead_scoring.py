@@ -62,3 +62,27 @@ def test_intervalo_de_captura_contiene_la_estimacion():
     assert 0 < lo < est < hi < 1
     assert ls.ic_captura(y, p, g, 0.2, reps=300) == [lo, hi]  # semilla fija
     assert lo > 0.2  # ordenar con la señal captura más que el 20 % que daría llamar al azar
+
+
+def test_cargar_arma_los_26_meses_y_la_division_del_diseno():
+    """El diseño del docstring sobre el archivo real: 41.188 llamadas en 26 meses de campaña; entrenan los 9 primeros
+    (mayo de 2008 a abril de 2009), el décimo calibra y los 16 últimos (junio de 2009 a noviembre de 2010) son la prueba."""
+    d = ls.cargar()
+    assert len(d) == 41188 and d["mes_campana"].min() == 1 and d["mes_campana"].max() == 26
+    assert (d["intentos_previos"] >= 0).all()
+    assert ((d["pdays"] == 999) == (d["contactado_antes"] == 0)).all()
+    tr, ca, te = ls.dividir(d)
+    assert (tr.mes_campana.nunique(), ca.mes_campana.nunique(), te.mes_campana.nunique()) == (9, 1, 16)
+    assert len(tr) + len(ca) + len(te) == len(d)
+    assert (tr.month.iloc[0], tr.month.iloc[-1]) == ("may", "apr")
+    assert (te.month.iloc[0], te.month.iloc[-1]) == ("jun", "nov")
+
+
+def test_el_modelo_no_usa_variables_que_se_conocen_despues_o_son_iguales_en_el_mes():
+    """`duration` solo se conoce después de llamar; el mes y las cinco macro son iguales para todos los leads de un mes."""
+    usadas = set(ls.NUMERICAS + ls.CATEGORICAS)
+    prohibidas = {"duration", "month", "emp.var.rate", "cons.price.idx", "cons.conf.idx", "euribor3m", "nr.employed", "y"}
+    assert not usadas & prohibidas
+    for f in (ls.logistica(), ls.boosting()):
+        columnas = {c for _, _, cols in f[0].transformers for c in cols}
+        assert columnas == usadas
