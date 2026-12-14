@@ -1,12 +1,12 @@
 {
  "fuente": "Observatorio de contratación pública (SECOP II, datos.gov.co), CC BY-SA 4.0",
  "anio": 2025,
- "alcaldias": 558,
- "contratos": 219120,
+ "alcaldias": 559,
+ "contratos": 219118,
  "mediana_pct_directa": 0.8013,
  "beta": {
-  "a": 5.184,
-  "b": 1.58,
+  "a": 5.188,
+  "b": 1.581,
   "contratos_equivalentes": 6.8
  },
  "tablero": {
@@ -100,7 +100,7 @@
   {
    "revisiones": 50,
    "tablero": {
-    "exceso_cubierto": 0.5913,
+    "exceso_cubierto": 0.5914,
     "persisten": 23
    },
    "decision": {
@@ -162,8 +162,8 @@
     "lista": ""
    },
    {
-    "contratos": 1470,
-    "pct": 0.9422,
+    "contratos": 1461,
+    "pct": 0.9439,
     "lista": ""
    },
    {
@@ -1012,8 +1012,8 @@
     "lista": ""
    },
    {
-    "contratos": 36,
-    "pct": 0.6111,
+    "contratos": 40,
+    "pct": 0.65,
     "lista": ""
    },
    {
@@ -1152,8 +1152,8 @@
     "lista": ""
    },
    {
-    "contratos": 744,
-    "pct": 0.8387,
+    "contratos": 742,
+    "pct": 0.8396,
     "lista": ""
    },
    {
@@ -1524,6 +1524,11 @@
    {
     "contratos": 171,
     "pct": 0.6842,
+    "lista": ""
+   },
+   {
+    "contratos": 5,
+    "pct": 0.0,
     "lista": ""
    },
    {
@@ -3089,7 +3094,7 @@
     "alto": 0.8081
    }
   ],
-  "parte_fuera_de_la_banda": 0.7563
+  "parte_fuera_de_la_banda": 0.7567
  },
  "ejemplo_encogimiento": [
   {

@@ -33,7 +33,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 CACHE = RAIZ / "data" / "observatorio"
 SALIDA = RAIZ / "publicado"
 ORIGEN = "https://github.com/Forero25/observatorio-secop-datos/releases/download/datos/"
-ARCHIVOS = ["hechos_contratos.csv", "entidad.csv", "modalidad.csv", "territorio.csv"]
+ARCHIVOS = ["hechos_contratos.csv", "entidad.csv", "modalidad.csv", "territorio.csv", "serie_mensual.csv"]
 REVISIONES = 20
 MIN_CONTRATOS_AJUSTE = 30
 
@@ -55,6 +55,17 @@ def alcaldias_por_anio() -> pd.DataFrame:
     g = h.groupby(["anio", "id_territorio"], as_index=False)[["contratos", "directos"]].sum()
     g["pct"] = g["directos"] / g["contratos"]
     return g
+
+
+def ultimo_anio_completo(serie: pd.DataFrame) -> int:
+    """El último año cuyo diciembre ya cerró, según la marca `completo` que el observatorio pone a cada mes.
+
+    Antes se tomaba el año del último mes con datos si ese mes era diciembre; desde el 1 de diciembre de 2026 eso
+    daba 2026, con diciembre a medias.
+    """
+    cerrado = serie["completo"].astype(str).str.lower() == "true"
+    f = pd.to_datetime(serie.loc[cerrado, "fecha"])
+    return int(f[f.dt.month == 12].max().year)
 
 
 def ajustar_beta(directos: np.ndarray, contratos: np.ndarray) -> tuple[float, float]:
@@ -82,9 +93,7 @@ def priorizar(anio: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     bajar()
     g = alcaldias_por_anio()
-    fechas = pd.read_csv(CACHE / "hechos_contratos.csv", usecols=["fecha"])["fecha"]
-    ultimo_mes = pd.to_datetime(fechas).max()
-    anio = ultimo_mes.year if ultimo_mes.month == 12 else ultimo_mes.year - 1   # último año completo
+    anio = ultimo_anio_completo(pd.read_csv(CACHE / "serie_mensual.csv"))
     t = priorizar(g[g["anio"] == anio])
     prev = priorizar(g[g["anio"] == anio - 1])
 

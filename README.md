@@ -47,7 +47,7 @@ Son señales estadísticas para orientar una revisión, no acusaciones; el anál
 
 Además: la persistencia de las dos listas en cada par de años, la sensibilidad a listas de 10, 20 y 50 alcaldías, un embudo (porcentaje contra número de contratos, con la banda del 90 % que produciría el azar alrededor de la mediana; puntos anónimos) y un ejemplo de encogimiento con dos alcaldías hipotéticas.
 
-**Resultado** (2025, 558 alcaldías, 219.120 contratos; listas de 20). Las 20 primeras del tablero tienen una mediana de 43 contratos, 9 con menos de 30 y 10 con 100 % de contratación directa; las 20 de la decisión, una mediana de 2.942 y ninguna con menos de 30. De los contratos directos por encima de la mediana, la lista del tablero cubre el 15,0 % y la de la decisión el 57,6 %. De 2024 a 2025 repiten 3 de 20 alcaldías del tablero y 17 de 20 de la decisión. Solo 6 alcaldías están en las dos listas.
+**Resultado** (2025, 559 alcaldías, 219.118 contratos; listas de 20). Las 20 primeras del tablero tienen una mediana de 43 contratos, 9 con menos de 30 y 10 con 100 % de contratación directa; las 20 de la decisión, una mediana de 2.942 y ninguna con menos de 30. De los contratos directos por encima de la mediana, la lista del tablero cubre el 15,0 % y la de la decisión el 57,6 %. De 2024 a 2025 repiten 3 de 20 alcaldías del tablero y 17 de 20 de la decisión. Solo 6 alcaldías están en las dos listas.
 
 Artículo: [ES](https://nicolasforero.pages.dev/escritos/dashboard-decision/) · [EN](https://nicolasforero.pages.dev/en/writing/dashboard-decision/).
 

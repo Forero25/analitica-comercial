@@ -61,3 +61,13 @@ def test_priorizar_ajusta_con_las_alcaldias_grandes_y_el_exceso_tiene_signo():
     # Exceso positivo arriba de la mediana (tras encoger), negativo abajo; los rankings son permutaciones.
     assert ((r.exceso > 0) == (r.pct_encogido > r.attrs["mediana"])).all()
     assert sorted(r.rank_tablero) == sorted(r.rank_decision) == list(range(1, 71))
+
+
+def test_ultimo_anio_completo_no_toma_un_diciembre_a_medias():
+    serie = pd.DataFrame({"fecha": ["2025-11-01", "2025-12-01", "2026-11-01", "2026-12-01"],
+                          "completo": ["true", "true", "true", "false"]})
+    assert td.ultimo_anio_completo(serie) == 2025
+    serie.loc[3, "completo"] = "true"
+    assert td.ultimo_anio_completo(serie) == 2026
+    # pandas puede leer la columna como booleana
+    assert td.ultimo_anio_completo(serie.assign(completo=[True, True, True, False])) == 2025
