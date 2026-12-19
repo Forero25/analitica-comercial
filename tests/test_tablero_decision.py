@@ -71,3 +71,46 @@ def test_ultimo_anio_completo_no_toma_un_diciembre_a_medias():
     assert td.ultimo_anio_completo(serie) == 2026
     # pandas puede leer la columna como booleana
     assert td.ultimo_anio_completo(serie.assign(completo=[True, True, True, False])) == 2025
+
+
+def test_bajar_guarda_cada_archivo_y_no_repite_los_que_ya_estan(tmp_path, monkeypatch):
+    monkeypatch.setattr(td, "CACHE", tmp_path)
+    (tmp_path / "entidad.csv").write_text("id_entidad,clase_entidad\n1,Alcaldía\n")
+    pedidos = []
+    td.bajar(pedir=lambda url: pedidos.append(url.rsplit("/", 1)[1]) or b"a,b\n1,2\n")
+    assert pedidos == [f for f in td.ARCHIVOS if f != "entidad.csv"]
+    assert (tmp_path / "hechos_contratos.csv").read_bytes() == b"a,b\n1,2\n"
+    assert (tmp_path / "entidad.csv").read_text().startswith("id_entidad")
+    assert not list(tmp_path.glob("*.parcial"))
+
+
+def test_bajar_no_deja_en_la_cache_un_archivo_sin_filas(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(td, "CACHE", tmp_path)
+    for contenido in (b"", b"a,b\n", b"<html>Not Found</html>"):
+        with pytest.raises(SystemExit, match="hechos_contratos.csv"):
+            td.bajar(pedir=lambda url: contenido)
+        assert not list(tmp_path.iterdir())
+
+
+def test_pedir_reintenta_5xx_y_cortes_pero_no_404(monkeypatch):
+    import io
+    import urllib.error
+
+    import pytest
+    respuestas = [urllib.error.HTTPError("u", 502, "no", {}, None), urllib.error.URLError("sin red"), io.BytesIO(b"ok")]
+
+    def urlopen(url, timeout):
+        r = respuestas.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(td.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(td.time, "sleep", lambda s: None)
+    assert td.pedir("https://x/hechos_contratos.csv") == b"ok"
+
+    def no_existe(url, timeout):
+        raise urllib.error.HTTPError(url, 404, "no", {}, None)
+    monkeypatch.setattr(td.urllib.request, "urlopen", no_existe)
+    with pytest.raises(urllib.error.HTTPError):
+        td.pedir("https://x/hechos_contratos.csv")

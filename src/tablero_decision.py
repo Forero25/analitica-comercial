@@ -23,6 +23,9 @@ from __future__ import annotations
 
 import json
 import pathlib
+import sys
+import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -38,12 +41,39 @@ REVISIONES = 20
 MIN_CONTRATOS_AJUSTE = 30
 
 
-def bajar() -> None:
+def pedir(url: str, intentos: int = 4, espera: float = 10) -> bytes:
+    """Bytes de la URL; reintenta cortes de red, 5xx y 429, pero no un 404 (el archivo no está en el release)."""
+    for i in range(intentos):
+        try:
+            with urllib.request.urlopen(url, timeout=180) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if (e.code < 500 and e.code != 429) or i == intentos - 1:
+                raise
+            print(f"reintento {i + 1} ({e.code}): {url}", file=sys.stderr)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if i == intentos - 1:
+                raise
+            print(f"reintento {i + 1} ({e}): {url}", file=sys.stderr)
+        time.sleep(espera * (i + 1))
+    raise AssertionError("inalcanzable")
+
+
+def bajar(pedir=pedir) -> None:
+    """Copia local de los CSV del observatorio. Cada archivo se escribe en temporal y se renombra solo si llegó con
+    encabezado y al menos una fila: antes se escribía directo, y un corte a mitad de la descarga dejaba un CSV
+    truncado que, como ya existía, nunca se volvía a pedir."""
     CACHE.mkdir(parents=True, exist_ok=True)
     for f in ARCHIVOS:
-        if not (CACHE / f).exists():
-            with urllib.request.urlopen(ORIGEN + f, timeout=180) as r:
-                (CACHE / f).write_bytes(r.read())
+        if (CACHE / f).exists():
+            continue
+        contenido = pedir(ORIGEN + f)
+        lineas = contenido.decode("utf-8", "replace").strip().splitlines()
+        if len(lineas) < 2 or "," not in lineas[0]:
+            raise SystemExit(f"{f}: no llegó como CSV con filas desde el release del observatorio")
+        temporal = CACHE / (f + ".parcial")
+        temporal.write_bytes(contenido)
+        temporal.replace(CACHE / f)
 
 
 def alcaldias_por_anio() -> pd.DataFrame:
