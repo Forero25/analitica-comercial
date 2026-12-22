@@ -82,8 +82,18 @@ def preprocesador() -> ColumnTransformer:
                               ("num", StandardScaler(), NUMERICAS)])
 
 
+def regresion_logistica(c: float = 0.5, **kw) -> LogisticRegression:
+    """Regresión logística con penalización 1/c, la misma en cualquier versión de scikit-learn.
+
+    scikit-learn 1.10 depreció `C` (se elimina en 1.14) a favor de `alpha = 1/C`; el lock usa 1.9,
+    que todavía no tiene `alpha`. Así el modelo no cambia al actualizar."""
+    if "alpha" in LogisticRegression().get_params():
+        return LogisticRegression(alpha=1 / c, **kw)
+    return LogisticRegression(C=c, **kw)
+
+
 def logistica():
-    return make_pipeline(preprocesador(), LogisticRegression(C=0.5, max_iter=3000))
+    return make_pipeline(preprocesador(), regresion_logistica(0.5, max_iter=3000))
 
 
 def boosting():
@@ -189,9 +199,9 @@ def main() -> None:
                                ("num", StandardScaler(), NUMERICAS + macro)])
     a_tr, a_te = train_test_split(d, test_size=0.2, random_state=SEMILLA, stratify=d["y"])
     cols = X + macro + ["month"]
-    m_azar = make_pipeline(pre_m, LogisticRegression(C=0.5, max_iter=3000)).fit(a_tr[cols], a_tr["y"])
+    m_azar = make_pipeline(pre_m, regresion_logistica(0.5, max_iter=3000)).fit(a_tr[cols], a_tr["y"])
     auc_azar = roc_auc_score(a_te["y"], m_azar.predict_proba(a_te[cols])[:, 1])
-    m_tiempo = make_pipeline(pre_m, LogisticRegression(C=0.5, max_iter=3000)).fit(tr[cols], tr["y"])
+    m_tiempo = make_pipeline(pre_m, regresion_logistica(0.5, max_iter=3000)).fit(tr[cols], tr["y"])
     auc_tiempo_macro = roc_auc_score(yte, m_tiempo.predict_proba(te[cols])[:, 1])
 
     # Cuánto compra la gente cambia mucho de un periodo a otro: la probabilidad absoluta del modelo

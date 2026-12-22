@@ -86,3 +86,19 @@ def test_el_modelo_no_usa_variables_que_se_conocen_despues_o_son_iguales_en_el_m
     for f in (ls.logistica(), ls.boosting()):
         columnas = {c for _, _, cols in f[0].transformers for c in cols}
         assert columnas == usadas
+
+
+def test_regresion_logistica_conserva_la_penalizacion():
+    import warnings
+
+    from sklearn.linear_model import LogisticRegression
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(400, 5))
+    y = (X @ rng.normal(size=5) + rng.normal(size=400) > 0).astype(int)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FutureWarning)   # C está depreciado desde scikit-learn 1.10
+        ref = LogisticRegression(C=0.5, max_iter=3000).fit(X, y)
+    m = ls.regresion_logistica(0.5, max_iter=3000).fit(X, y)
+    assert np.allclose(m.coef_, ref.coef_) and np.allclose(m.intercept_, ref.intercept_)
+    m_fuerte = ls.regresion_logistica(0.05, max_iter=3000).fit(X, y)
+    assert np.abs(m_fuerte.coef_).sum() < np.abs(m.coef_).sum()    # más penalización, coeficientes más chicos
